@@ -1,0 +1,1 @@
+CREATE DATABASE event_ticket_booking_test;
