@@ -307,9 +307,10 @@ def test_deleting_event_cascades_associated_bookings(
     _, user_token = _create_user(db_session, email="cascadeuser@example.com")
     _, admin_token = _create_user(db_session, email="cascadeadmin@example.com", role="admin")
     event = _create_event(db_session, code="CAS-1", available_seats=5)
+    event_id = event.id
 
     booked = client.post(
-        f"/api/events/{event.id}/book",
+        f"/api/events/{event_id}/book",
         json={"tickets": 2},
         headers={"Authorization": f"Bearer {user_token}"},
     )
@@ -317,11 +318,11 @@ def test_deleting_event_cascades_associated_bookings(
     booking_id = uuid.UUID(booked.json()["id"])
 
     deleted = client.delete(
-        f"/api/events/{event.id}",
+        f"/api/events/{event_id}",
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert deleted.status_code == 204
 
     db_session.expire_all()
-    assert db_session.get(Event, event.id) is None
+    assert db_session.get(Event, event_id) is None
     assert db_session.get(Booking, booking_id) is None
