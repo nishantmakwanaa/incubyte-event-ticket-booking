@@ -299,3 +299,29 @@ def test_concurrent_cancellations_on_postgresql_restore_seats_exactly_once(
     db_session.expire_all()
     refreshed = db_session.get(Event, event.id)
     assert refreshed is not None and refreshed.available_seats == 5
+
+
+def test_deleting_event_cascades_associated_bookings(
+    client: TestClient, db_session: Session
+) -> None:
+    _, user_token = _create_user(db_session, email="cascadeuser@example.com")
+    _, admin_token = _create_user(db_session, email="cascadeadmin@example.com", role="admin")
+    event = _create_event(db_session, code="CAS-1", available_seats=5)
+
+    booked = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert booked.status_code == 201
+    booking_id = uuid.UUID(booked.json()["id"])
+
+    deleted = client.delete(
+        f"/api/events/{event.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert deleted.status_code == 204
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id) is None
+    assert db_session.get(Booking, booking_id) is None
