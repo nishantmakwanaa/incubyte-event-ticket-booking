@@ -38,7 +38,7 @@ test("full user and admin booking lifecycle end-to-end", async ({ page }) => {
 
   const seatsInput = page.getByLabel(`Add seats for ${eventName}`);
   await seatsInput.fill("15");
-  const eventRow = page.locator("div", { hasText: eventName }).filter({ has: seatsInput }).first();
+  const eventRow = page.getByTestId(`admin-event-${eventCode}`);
   await eventRow.getByRole("button", { name: "+ Add Seats" }).click();
   await expect(page.getByText(`Added 15 seats to "${eventName}".`)).toBeVisible();
 
@@ -58,13 +58,14 @@ test("full user and admin booking lifecycle end-to-end", async ({ page }) => {
   // 3. Search for the newly created event and book 2 tickets
   await page.getByLabel("Event Name").fill(eventName);
   await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByRole("heading", { name: eventName })).toBeVisible();
-  await expect(page.getByText("65 seats available")).toBeVisible();
+  const card = page.locator("article", { hasText: eventName });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("65 seats available")).toBeVisible();
 
-  await page.getByLabel(`Tickets for ${eventName}`).fill("2");
-  await page.getByRole("button", { name: "Book Tickets" }).click();
+  await card.getByLabel(`Tickets for ${eventName}`).fill("2");
+  await card.getByRole("button", { name: "Book Tickets" }).click();
   await expect(page.getByText(/Booking confirmed/i)).toBeVisible();
-  await expect(page.getByText("63 seats available")).toBeVisible();
+  await expect(card.getByText("63 seats available")).toBeVisible();
 
   // 4. Verify My Bookings and cancel booking
   await page.getByRole("link", { name: "View My Bookings" }).click();
@@ -79,7 +80,8 @@ test("full user and admin booking lifecycle end-to-end", async ({ page }) => {
   await page.getByRole("link", { name: "Upcoming Events" }).click();
   await page.getByLabel("Event Name").fill(eventName);
   await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByText("65 seats available")).toBeVisible();
+  const restoredCard = page.locator("article", { hasText: eventName });
+  await expect(restoredCard.getByText("65 seats available")).toBeVisible();
 
   // 5. Admin cleans up E2E event
   await page.getByRole("button", { name: "Sign Out" }).click();
@@ -89,10 +91,7 @@ test("full user and admin booking lifecycle end-to-end", async ({ page }) => {
   await page.getByRole("button", { name: "Sign In" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
-  const deleteRow = page
-    .locator("div", { hasText: eventName })
-    .filter({ has: page.getByLabel(`Add seats for ${eventName}`) })
-    .first();
+  const deleteRow = page.getByTestId(`admin-event-${eventCode}`);
   await deleteRow.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText(`Deleted event "${eventName}".`)).toBeVisible();
 });

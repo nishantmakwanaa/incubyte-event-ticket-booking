@@ -352,6 +352,7 @@ export function AdminPage() {
             {events.map((event) => (
               <div
                 key={event.id}
+                data-testid={`admin-event-${event.code}`}
                 className="flex flex-col justify-between gap-4 py-4 lg:flex-row lg:items-center"
               >
                 <div>

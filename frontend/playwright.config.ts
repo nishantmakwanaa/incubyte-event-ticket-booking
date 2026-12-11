@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL: "http://127.0.0.1:5173",
     trace: "on-first-retry",
   },
   projects: [
@@ -19,17 +19,20 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "..\\backend\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --app-dir ..\\backend --host 127.0.0.1 --port 8000",
+        "..\\backend\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --app-dir ..\\backend --host 127.0.0.1 --port 8001",
       cwd: ".",
-      url: "http://127.0.0.1:8000/api/health",
-      reuseExistingServer: true,
+      url: "http://127.0.0.1:8001/api/health",
+      reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
       command: "npm run dev -- --host 127.0.0.1 --port 5173",
       cwd: ".",
       url: "http://127.0.0.1:5173",
-      reuseExistingServer: true,
+      env: {
+        VITE_PROXY_TARGET: "http://127.0.0.1:8001",
+      },
+      reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
   ],
