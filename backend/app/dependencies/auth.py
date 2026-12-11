@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -12,12 +13,11 @@ from app.core.security import decode_access_token
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+DbSession = Annotated[Session, Depends(get_db)]
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
+def get_current_user(credentials: BearerCredentials, db: DbSession) -> User:
     """Resolve and return the authenticated user from the Bearer JWT."""
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
@@ -49,7 +49,10 @@ def get_current_user(
     return user
 
 
-def require_admin(current_user: User = Depends(get_current_user)) -> User:
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(current_user: CurrentUser) -> User:
     """Enforce that the authenticated user has the admin role."""
     if current_user.role != "admin":
         raise HTTPException(
@@ -57,3 +60,6 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="Admin privileges required",
         )
     return current_user
+
+
+AdminUser = Annotated[User, Depends(require_admin)]

@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.dependencies.auth import DbSession
 
 router = APIRouter(tags=["health"])
 
 
 @router.get("/health")
-def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
+def health_check(db: DbSession) -> dict[str, str]:
     """Verify API liveness and database connectivity."""
     try:
         db.execute(text("SELECT 1"))

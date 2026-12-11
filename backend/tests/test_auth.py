@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, FastAPI
@@ -151,7 +152,11 @@ def test_auth_me_requires_valid_non_expired_token(client: TestClient) -> None:
         "role": "user",
         "exp": datetime.now(UTC) - timedelta(minutes=5),
     }
-    expired_token = jwt.encode(expired_payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+    expired_token = jwt.encode(
+        expired_payload,
+        settings.secret_key,
+        algorithm=settings.jwt_algorithm,
+    )
     expired = client.get("/api/auth/me", headers={"Authorization": f"Bearer {expired_token}"})
     assert expired.status_code == 401
 
@@ -163,7 +168,7 @@ def test_require_admin_rejects_normal_user_and_allows_admin(
     app: FastAPI = client.app  # type: ignore[assignment]
 
     @app.get("/api/_test/admin-only")
-    def admin_probe(admin: User = Depends(require_admin)) -> dict[str, str]:
+    def admin_probe(admin: Annotated[User, Depends(require_admin)]) -> dict[str, str]:
         return {"role": admin.role}
 
     reg = client.post(
