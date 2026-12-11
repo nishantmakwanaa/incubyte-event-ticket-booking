@@ -181,8 +181,12 @@ def test_event_validation_rejects_invalid_prices_seats_and_dates(
         "available_seats": 10,
     }
 
-    assert client.post("/api/events", json={**base, "price": "-1.00"}, headers=headers).status_code == 422
-    assert client.post("/api/events", json={**base, "available_seats": -5}, headers=headers).status_code == 422
+    neg_price = client.post("/api/events", json={**base, "price": "-1.00"}, headers=headers)
+    assert neg_price.status_code == 422
+    neg_seats = client.post(
+        "/api/events", json={**base, "available_seats": -5}, headers=headers
+    )
+    assert neg_seats.status_code == 422
     assert (
         client.post(
             "/api/events",
